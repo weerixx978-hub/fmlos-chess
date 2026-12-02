@@ -1,0 +1,1927 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FmlOS Шахматы</title>
+<style>
+    :root { color-scheme: light; }
+
+    * { box-sizing: border-box; }
+
+    [hidden] { display: none !important; }
+
+    html, body { height: 100%; }
+
+    body {
+        margin: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        overflow: hidden;
+        font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+        -webkit-font-smoothing: antialiased;
+        background:
+            radial-gradient(900px 620px at 12% 16%, rgba(224, 27, 36, 0.30), transparent 62%),
+            radial-gradient(900px 700px at 84% 16%, rgba(190, 30, 60, 0.24), transparent 60%),
+            radial-gradient(1000px 800px at 50% 112%, rgba(255, 120, 120, 0.32), transparent 60%),
+            linear-gradient(135deg, #fde8e9 0%, #fff4f4 45%, #fbe1e3 100%);
+    }
+
+    .desktop-shortcut {
+        position: fixed;
+        top: 32px;
+        left: 32px;
+        z-index: 2;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 7px;
+        width: 98px;
+        padding: 8px 4px;
+        border: 0;
+        border-radius: 8px;
+        background: transparent;
+        color: #fff;
+        font: inherit;
+        cursor: pointer;
+        text-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+    }
+
+    .desktop-shortcut:hover { background: rgba(255, 255, 255, 0.12); }
+
+    .shortcut-icon {
+        display: grid;
+        place-items: center;
+        width: 56px;
+        height: 56px;
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.94);
+        color: #e01b24;
+        font-size: 34px;
+        font-weight: 800;
+        line-height: 1;
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+    }
+
+    .shortcut-label {
+        font-size: 12px;
+        font-weight: 600;
+        line-height: 1.2;
+        text-align: center;
+    }
+
+    .window {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        width: min(1120px, calc(100vw - 48px));
+        height: min(780px, calc(100vh - 48px));
+        min-width: 860px;
+        min-height: 560px;
+        overflow: hidden;
+        border-radius: 8px;
+        background: var(--window-bg);
+        color: var(--text);
+        box-shadow:
+            0 32px 90px rgba(0, 0, 0, 0.35),
+            0 0 0 1px rgba(0, 0, 0, 0.10);
+        animation: windowIn 0.28s ease;
+
+        --window-bg: #f3f3f3;
+        --titlebar: #ffffff;
+        --card: #ffffff;
+        --text: #1a1a1a;
+        --dim: #616161;
+        --border: #e3e3e3;
+        --accent: #e01b24;
+        --accent-hover: #c51622;
+        --accent-fg: #ffffff;
+        --accent-soft: #fbe9ea;
+        --input: #ffffff;
+        --hover: #f2f2f2;
+        --shadow: rgba(0, 0, 0, 0.18);
+        --brand: #e01b24;
+        --sq-light: #fff7f5;
+        --sq-dark: #c01c28;
+        transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    .window.dark {
+        --window-bg: #1a1a1a;
+        --titlebar: #202020;
+        --card: #262626;
+        --text: #ffffff;
+        --dim: #a6a6a6;
+        --border: #383838;
+        --accent: #ff5f5f;
+        --accent-hover: #ff7d7d;
+        --accent-fg: #2b0a0d;
+        --accent-soft: rgba(255, 95, 95, 0.12);
+        --input: #2c2c2c;
+        --hover: #303030;
+        --shadow: rgba(0, 0, 0, 0.55);
+        --brand: #ff5f5f;
+        --sq-light: #161616;
+        --sq-dark: #a62a34;
+    }
+
+    @keyframes windowIn {
+        from { opacity: 0; transform: scale(0.985) translateY(8px); }
+        to { opacity: 1; transform: none; }
+    }
+
+    @keyframes hintPulse {
+        0%, 100% { box-shadow: inset 0 0 0 3px #ffd166; }
+        50% { box-shadow: inset 0 0 0 3px rgba(255, 209, 102, 0.35); }
+    }
+
+    .titlebar {
+        flex: 0 0 40px;
+        height: 40px;
+        display: flex;
+        align-items: stretch;
+        justify-content: space-between;
+        background: var(--titlebar);
+        border-bottom: 1px solid var(--border);
+        user-select: none;
+    }
+
+    .tb-left {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+        padding: 0 14px;
+    }
+
+    .tb-logo {
+        color: var(--brand);
+        font-size: 19px;
+        font-weight: 800;
+        line-height: 1;
+    }
+
+    .tb-title {
+        overflow: hidden;
+        font-size: 12px;
+        font-weight: 600;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+
+    .tb-right { display: flex; align-items: stretch; }
+
+    .tb-btn {
+        display: grid;
+        place-items: center;
+        width: 46px;
+        height: 100%;
+        border: 0;
+        background: transparent;
+        color: var(--text);
+        font: inherit;
+        font-size: 12px;
+        cursor: pointer;
+        transition: background 0.12s;
+    }
+
+    .tb-btn:hover { background: var(--hover); }
+    .tb-btn.close:hover { background: #d9d9d9; }
+    .window.dark .tb-btn.close:hover { background: #3f3f3f; }
+
+    .content {
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        gap: 20px;
+        padding: 18px 24px;
+        overflow: hidden;
+    }
+
+    .board-area {
+        --board-size: min(54vh, 580px, calc(100vw - 520px));
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+    }
+
+    .player-row {
+        width: min(100%, var(--board-size));
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 6px 10px;
+        border: 1px solid transparent;
+        border-radius: 8px;
+        transition: background 0.15s, border-color 0.15s;
+    }
+
+    .player-row.active {
+        background: var(--accent-soft);
+        border-color: rgba(224, 27, 36, 0.25);
+    }
+
+    .window.dark .player-row.active {
+        border-color: rgba(255, 95, 95, 0.30);
+    }
+
+    .avatar {
+        width: 34px;
+        height: 34px;
+        border-radius: 8px;
+        display: grid;
+        place-items: center;
+        background: var(--card);
+        border: 1px solid var(--border);
+        font-size: 20px;
+        line-height: 1;
+    }
+
+    .avatar.black-avatar { color: #1c1c1c; }
+    .window.dark .avatar.black-avatar { color: #d8d8d8; }
+    .avatar.white-avatar { color: #fafafa; text-shadow: 0 0 2px rgba(0, 0, 0, 0.7); }
+
+    .player-meta { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+    .player-name { font-size: 13px; font-weight: 600; }
+    .player-sub { color: var(--dim); font-size: 11px; }
+
+    .player-time {
+        margin-left: auto;
+        padding: 4px 10px;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        background: var(--card);
+        font-size: 18px;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: 0.5px;
+    }
+
+    .player-row.active .player-time {
+        border-color: var(--accent);
+        color: var(--accent);
+    }
+
+    .board-wrap {
+        position: relative;
+        width: min(100%, var(--board-size));
+        aspect-ratio: 1;
+        flex: 0 0 auto;
+        order: 1;
+    }
+
+    .board {
+        width: 100%;
+        height: 100%;
+        display: grid;
+        grid-template-columns: repeat(8, 1fr);
+        grid-template-rows: repeat(8, 1fr);
+        border-radius: 10px;
+        overflow: hidden;
+        box-shadow:
+            0 14px 34px rgba(0, 0, 0, 0.22),
+            0 0 0 1px var(--border);
+    }
+
+    .cell {
+        position: relative;
+        display: grid;
+        place-items: center;
+        cursor: pointer;
+        transition: box-shadow 0.12s ease;
+    }
+
+    .cell.light { background: var(--sq-light); }
+    .cell.dark { background: var(--sq-dark); }
+
+    .cell.last { box-shadow: inset 0 0 0 999px rgba(255, 200, 87, 0.28); }
+
+    .cell.selected {
+        box-shadow:
+            inset 0 0 0 3px #ffc857,
+            inset 0 0 0 999px rgba(255, 200, 87, 0.18);
+    }
+
+    .cell.hint { animation: hintPulse 1s ease infinite; }
+
+    .cell.legal::after {
+        content: "";
+        position: absolute;
+        width: 22%;
+        height: 22%;
+        border-radius: 50%;
+        background: rgba(30, 20, 20, 0.35);
+    }
+
+    .cell.dark.legal::after { background: rgba(255, 255, 255, 0.55); }
+
+    .cell.legal.capture::after {
+        width: 74%;
+        height: 74%;
+        background: transparent;
+        border: 3px solid rgba(30, 20, 20, 0.40);
+    }
+
+    .cell.dark.legal.capture::after { border-color: rgba(255, 255, 255, 0.60); }
+
+    .piece {
+        font-family: "Segoe UI Symbol", "Apple Symbols", "Noto Sans Symbols 2", serif;
+        font-size: calc(var(--board-size) / 8 * 0.74);
+        line-height: 1;
+        user-select: none;
+        pointer-events: none;
+        transition: transform 0.1s ease;
+    }
+
+    .cell:hover .piece { transform: scale(1.06); }
+
+    .piece.white {
+        color: #ffffff;
+        text-shadow:
+            0 0 2px rgba(0, 0, 0, 0.75),
+            0 1px 3px rgba(0, 0, 0, 0.55);
+    }
+
+    .piece.black {
+        color: #171717;
+        text-shadow: 0 0 2px rgba(255, 255, 255, 0.50);
+    }
+
+    .coord {
+        position: absolute;
+        font-size: 9px;
+        font-weight: 700;
+        opacity: 0.55;
+        pointer-events: none;
+    }
+
+    .coord.file { right: 3px; bottom: 1px; }
+    .coord.rank { left: 3px; top: 1px; }
+    .cell.light .coord { color: #7a2a30; }
+    .cell.dark .coord { color: #f6dede; }
+
+    .window.dark .piece.black {
+        text-shadow:
+            0 0 3px rgba(255, 255, 255, 0.75),
+            0 0 7px rgba(255, 255, 255, 0.35);
+    }
+
+    .window.dark .cell.light .coord { color: #e6b8b8; }
+
+    .window.dark .cell.light.legal::after {
+        background: rgba(255, 255, 255, 0.55);
+    }
+
+    .window.dark .cell.light.legal.capture::after {
+        background: transparent;
+        border-color: rgba(255, 255, 255, 0.60);
+    }
+
+    .sidebar {
+        flex: 0 0 332px;
+        min-height: 0;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        scrollbar-width: thin;
+        scrollbar-color: #b0b0b0 transparent;
+    }
+
+    .card {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        padding: 12px 14px;
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+    }
+
+    .card-title { font-size: 13px; font-weight: 600; }
+
+    .field-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+    }
+
+    .field-label { font-size: 12.5px; color: var(--dim); }
+
+    .combo {
+        padding: 6px 30px 6px 10px;
+        border: 1px solid var(--border);
+        border-radius: 4px;
+        background-color: var(--input);
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23777777' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right 10px center;
+        color: var(--text);
+        font: inherit;
+        font-size: 12.5px;
+        cursor: pointer;
+        appearance: none;
+        -webkit-appearance: none;
+    }
+
+    .status-line {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 13px;
+        font-weight: 600;
+    }
+
+    .turn-dot {
+        width: 11px;
+        height: 11px;
+        border-radius: 50%;
+        border: 1px solid var(--border);
+        flex: 0 0 auto;
+    }
+
+    .turn-dot.white { background: #ffffff; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.25); }
+    .turn-dot.black { background: #1c1c1c; }
+    .window.dark .turn-dot.black { background: #d8d8d8; }
+
+    .last-move { color: var(--dim); font-size: 12px; }
+
+    .move-list {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        max-height: 156px;
+        min-height: 56px;
+        overflow-y: auto;
+        font-size: 13px;
+        scrollbar-width: thin;
+        scrollbar-color: #b0b0b0 transparent;
+    }
+
+    .move-row {
+        display: grid;
+        grid-template-columns: 30px 1fr 1fr;
+        gap: 6px;
+        padding: 3px 6px;
+        border-radius: 4px;
+    }
+
+    .move-row:nth-child(odd) { background: rgba(128, 128, 128, 0.07); }
+    .move-num { color: var(--dim); }
+    .move-empty { color: var(--dim); font-size: 12.5px; }
+
+    .captured-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 24px;
+    }
+
+    .captured-label {
+        flex: 0 0 58px;
+        color: var(--dim);
+        font-size: 11.5px;
+    }
+
+    .captured {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1px;
+        font-family: "Segoe UI Symbol", "Apple Symbols", "Noto Sans Symbols 2", serif;
+        font-size: 18px;
+        line-height: 1;
+        opacity: 0.85;
+    }
+
+    .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        padding: 7px 16px;
+        border: 1px solid var(--border);
+        border-radius: 4px;
+        background: var(--card);
+        color: var(--text);
+        font: inherit;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background 0.12s, border-color 0.12s, opacity 0.12s;
+    }
+
+    .btn:hover { background: var(--hover); }
+
+    .btn.primary {
+        border-color: transparent;
+        background: var(--accent);
+        color: var(--accent-fg);
+    }
+
+    .btn.primary:hover { background: var(--accent-hover); }
+
+    .actions { gap: 8px; }
+    .actions .btn { width: 100%; }
+    .action-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+    .toast {
+        position: absolute;
+        right: 20px;
+        bottom: 20px;
+        z-index: 120;
+        width: min(300px, calc(100% - 40px));
+        padding: 12px 14px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: var(--card);
+        box-shadow: 0 12px 32px var(--shadow);
+        opacity: 0;
+        pointer-events: none;
+        transform: translateY(8px);
+        transition: opacity 0.18s, transform 0.18s;
+    }
+
+    .toast.show { opacity: 1; transform: none; }
+
+    .toast-title {
+        margin-bottom: 3px;
+        font-size: 12px;
+        font-weight: 600;
+    }
+
+    .toast-message { color: var(--dim); font-size: 12.5px; line-height: 1.4; }
+
+    .start-overlay {
+        position: absolute;
+        inset: 40px 0 0 0;
+        z-index: 200;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+        background: rgba(243, 243, 243, 0.72);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+    }
+
+    .window.dark .start-overlay {
+        background: rgba(16, 16, 16, 0.72);
+    }
+
+    .start-card {
+        width: min(420px, 100%);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+        padding: 26px 30px 22px;
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        box-shadow: 0 26px 70px var(--shadow);
+        text-align: center;
+        animation: cardIn 0.3s ease;
+    }
+
+    @keyframes cardIn {
+        from { opacity: 0; transform: translateY(10px) scale(0.98); }
+        to { opacity: 1; transform: none; }
+    }
+
+    .start-logo {
+        width: 56px;
+        height: 56px;
+        display: grid;
+        place-items: center;
+        border-radius: 14px;
+        background: var(--accent);
+        color: var(--accent-fg);
+        font-size: 34px;
+        line-height: 1;
+        box-shadow: 0 10px 24px rgba(224, 27, 36, 0.35);
+    }
+
+    .window.dark .start-logo {
+        box-shadow: 0 10px 24px rgba(255, 95, 95, 0.25);
+    }
+
+    .start-title { font-size: 20px; font-weight: 700; }
+
+    .start-text {
+        margin-top: -6px;
+        color: var(--dim);
+        font-size: 13px;
+    }
+
+    .choice-row {
+        width: 100%;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin-top: 2px;
+    }
+
+    .choice-btn {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+        padding: 14px 10px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: var(--input);
+        color: var(--text);
+        font: inherit;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: border-color 0.12s, background 0.12s, transform 0.1s;
+    }
+
+    .choice-btn:hover {
+        border-color: var(--accent);
+        background: var(--accent-soft);
+    }
+
+    .choice-btn:active { transform: scale(0.98); }
+    .choice-btn:disabled { opacity: 0.55; cursor: default; }
+
+    .choice-piece {
+        font-family: "Segoe UI Symbol", "Apple Symbols", "Noto Sans Symbols 2", serif;
+        font-size: 34px;
+        line-height: 1;
+    }
+
+    .start-divider {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        color: var(--dim);
+        font-size: 12px;
+    }
+
+    .start-divider::before,
+    .start-divider::after {
+        content: "";
+        flex: 1;
+        height: 1px;
+        background: var(--border);
+    }
+
+    .coin-wrap {
+        perspective: 800px;
+        margin: 2px 0;
+    }
+
+    .coin {
+        position: relative;
+        width: 92px;
+        height: 92px;
+        transform-style: preserve-3d;
+        transform: rotateY(0deg);
+    }
+
+    .coin-face {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        border: 4px solid #e0a51c;
+        border-radius: 50%;
+        background: radial-gradient(circle at 35% 30%, #ffe9a8, #f5c542 55%, #d99b1c);
+        color: #7a4b00;
+        font-size: 40px;
+        font-weight: 800;
+        line-height: 1;
+        backface-visibility: hidden;
+        -webkit-backface-visibility: hidden;
+        box-shadow:
+            inset 0 0 0 4px rgba(255, 255, 255, 0.28),
+            0 8px 18px rgba(0, 0, 0, 0.25);
+    }
+
+    .coin-face::after {
+        content: "";
+        position: absolute;
+        inset: 9px;
+        border: 2px dashed rgba(122, 75, 0, 0.35);
+        border-radius: 50%;
+    }
+
+    .coin-tails { transform: rotateY(180deg); }
+
+    .coin-result {
+        min-height: 18px;
+        color: var(--dim);
+        font-size: 12.5px;
+        font-weight: 600;
+    }
+
+    .coin-result.ready { color: var(--accent); }
+
+    .start-flip { width: 100%; }
+
+    .start-after {
+        width: 100%;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+    }
+
+    .start-hint { color: var(--dim); font-size: 11px; }
+
+    .cell.check::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        box-shadow:
+            inset 0 0 0 4px rgba(255, 45, 45, 0.95),
+            inset 0 0 26px rgba(255, 45, 45, 0.55);
+        animation: checkPulse 0.8s ease infinite;
+        pointer-events: none;
+    }
+
+    @keyframes checkPulse {
+        0%, 100% {
+            box-shadow:
+                inset 0 0 0 4px rgba(255, 45, 45, 0.95),
+                inset 0 0 26px rgba(255, 45, 45, 0.55);
+        }
+        50% {
+            box-shadow:
+                inset 0 0 0 4px rgba(255, 45, 45, 0.35),
+                inset 0 0 10px rgba(255, 45, 45, 0.15);
+        }
+    }
+
+    .board-wrap::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: 10px;
+        pointer-events: none;
+        opacity: 0;
+    }
+
+    .board-wrap.check-flash::after { animation: checkFlash 0.65s ease; }
+    .board-wrap.mate-flash::after { animation: mateFlash 0.9s ease; }
+    .board-wrap.mate-flash { animation: mateShake 0.55s ease; }
+
+    @keyframes checkFlash {
+        0% { opacity: 0; box-shadow: inset 0 0 0 0 rgba(255, 45, 45, 0); }
+        35% { opacity: 1; box-shadow: inset 0 0 70px 16px rgba(255, 45, 45, 0.75); }
+        100% { opacity: 0; box-shadow: inset 0 0 90px 24px rgba(255, 45, 45, 0); }
+    }
+
+    @keyframes mateFlash {
+        0% { opacity: 0; box-shadow: inset 0 0 0 0 rgba(255, 45, 45, 0); }
+        25% { opacity: 1; box-shadow: inset 0 0 120px 30px rgba(255, 45, 45, 0.9); }
+        55% { opacity: 0.8; box-shadow: inset 0 0 90px 20px rgba(255, 200, 87, 0.55); }
+        100% { opacity: 0; box-shadow: inset 0 0 130px 34px rgba(255, 45, 45, 0); }
+    }
+
+    @keyframes mateShake {
+        0%, 100% { transform: translateX(0); }
+        20% { transform: translateX(-6px) rotate(-0.4deg); }
+        40% { transform: translateX(6px) rotate(0.4deg); }
+        60% { transform: translateX(-4px); }
+        80% { transform: translateX(4px); }
+    }
+
+    .status-line.check { color: var(--accent); }
+
+    .result-overlay {
+        position: absolute;
+        inset: 40px 0 0 0;
+        z-index: 300;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+        background: rgba(12, 10, 10, 0.5);
+        backdrop-filter: blur(7px);
+        -webkit-backdrop-filter: blur(7px);
+        animation: resultFade 0.25s ease;
+    }
+
+    .result-overlay.win { background: rgba(20, 8, 8, 0.42); }
+    .result-overlay.lose { background: rgba(8, 8, 10, 0.6); }
+
+    @keyframes resultFade {
+        from { opacity: 0; }
+        to { opacity: 1; }
+    }
+
+    .confetti {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+        pointer-events: none;
+    }
+
+    .confetti-piece {
+        position: absolute;
+        top: -24px;
+        border-radius: 2px;
+        animation: confettiFall linear forwards;
+    }
+
+    @keyframes confettiFall {
+        0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+        100% { transform: translateY(110vh) rotate(720deg); opacity: 0.85; }
+    }
+
+    .result-card {
+        position: relative;
+        z-index: 2;
+        width: min(390px, 100%);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+        padding: 28px 30px 24px;
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45);
+        text-align: center;
+    }
+
+    .result-card.pop { animation: resultPop 0.55s cubic-bezier(0.2, 1.35, 0.4, 1); }
+
+    @keyframes resultPop {
+        0% { opacity: 0; transform: scale(0.55) translateY(36px); }
+        65% { opacity: 1; transform: scale(1.05) translateY(-5px); }
+        100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .result-icon {
+        font-family: "Segoe UI Symbol", "Apple Symbols", "Noto Sans Symbols 2", serif;
+        font-size: 66px;
+        line-height: 1;
+    }
+
+    .result-overlay.win .result-icon {
+        color: #f5c542;
+        animation: crownGlow 1.5s ease-in-out infinite;
+    }
+
+    .result-overlay.lose .result-icon {
+        color: #9a9a9a;
+        animation: kingFall 0.8s cubic-bezier(0.4, 0, 0.2, 1) 0.15s forwards;
+    }
+
+    .result-overlay.draw .result-icon { color: var(--accent); }
+
+    @keyframes crownGlow {
+        0%, 100% {
+            filter: drop-shadow(0 0 10px rgba(245, 197, 66, 0.55));
+            transform: translateY(0);
+        }
+        50% {
+            filter: drop-shadow(0 0 24px rgba(245, 197, 66, 0.95));
+            transform: translateY(-4px);
+        }
+    }
+
+    @keyframes kingFall {
+        0% { transform: rotate(0deg) translateY(0); opacity: 1; }
+        100% { transform: rotate(96deg) translateY(16px); opacity: 0.85; }
+    }
+
+    .result-title {
+        font-size: 27px;
+        font-weight: 800;
+        letter-spacing: 0.4px;
+    }
+
+    .result-overlay.win .result-title { color: var(--accent); }
+
+    .result-text { color: var(--dim); font-size: 14px; }
+
+    .result-actions {
+        width: 100%;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+        margin-top: 6px;
+    }
+
+    @media (max-width: 1000px) {
+        .desktop-shortcut { display: none; }
+        .sidebar { flex-basis: 300px; }
+        .content { gap: 14px; padding: 14px 18px; }
+    }
+</style>
+</head>
+<body>
+
+<button class="desktop-shortcut" onclick="toast('Шахматы уже запущены')" title="Открыть FmlOS Шахматы">
+    <span class="shortcut-icon">♞</span>
+    <span class="shortcut-label">FmlOS Шахматы</span>
+</button>
+
+<div class="window" id="appWindow">
+    <div class="titlebar">
+        <div class="tb-left">
+            <span class="tb-logo">♞</span>
+            <span class="tb-title">FmlOS Шахматы</span>
+        </div>
+        <div class="tb-right">
+            <button class="tb-btn" title="Свернуть" onclick="toast('Свернуть окно')">–</button>
+            <button class="tb-btn" title="Развернуть" onclick="toast('Развернуть окно')">▢</button>
+            <button class="tb-btn close" title="Закрыть" onclick="toast('В веб-версии окно не закрывается')">✕</button>
+        </div>
+    </div>
+
+    <main class="content">
+        <section class="board-area">
+            <div class="player-row" id="blackRow">
+                <div class="avatar black-avatar">♞</div>
+                <div class="player-meta">
+                    <span class="player-name" id="blackName">Компьютер</span>
+                    <span class="player-sub" id="blackSub">Чёрные</span>
+                </div>
+                <span class="player-time" id="blackTime">10:00</span>
+            </div>
+
+            <div class="board-wrap">
+                <div class="board" id="board"></div>
+            </div>
+
+            <div class="player-row" id="whiteRow">
+                <div class="avatar white-avatar">♘</div>
+                <div class="player-meta">
+                    <span class="player-name" id="whiteName">Вы</span>
+                    <span class="player-sub" id="whiteSub">Белые</span>
+                </div>
+                <span class="player-time" id="whiteTime">10:00</span>
+            </div>
+        </section>
+
+        <aside class="sidebar">
+            <section class="card">
+                <div class="card-title">Партия</div>
+                <div class="field-row" id="difficultyWrap">
+                    <span class="field-label">Сложность</span>
+                    <select class="combo" id="difficulty">
+                        <option value="easy">Лёгкая</option>
+                        <option value="medium" selected>Средняя</option>
+                        <option value="hard">Сложная</option>
+                    </select>
+                </div>
+                <div class="field-row">
+                    <span class="field-label">Время</span>
+                    <select class="combo" id="timeControl">
+                        <option value="300">5 минут</option>
+                        <option value="600" selected>10 минут</option>
+                        <option value="0">Без времени</option>
+                    </select>
+                </div>
+            </section>
+
+            <section class="card">
+                <div class="card-title">Статус</div>
+                <div class="status-line">
+                    <span class="turn-dot white" id="turnDot"></span>
+                    <span id="statusText">Ход белых</span>
+                </div>
+                <div class="last-move" id="lastMoveText">Начальная позиция</div>
+            </section>
+
+            <section class="card">
+                <div class="card-title">Ходы</div>
+                <div class="move-list" id="moveList"></div>
+            </section>
+
+            <section class="card">
+                <div class="card-title">Взятые фигуры</div>
+                <div class="captured-row">
+                    <span class="captured-label">Белые</span>
+                    <span class="captured" id="capturedWhite"></span>
+                </div>
+                <div class="captured-row">
+                    <span class="captured-label">Чёрные</span>
+                    <span class="captured" id="capturedBlack"></span>
+                </div>
+            </section>
+
+            <section class="card actions">
+                <button class="btn primary" id="newGame">Новая игра</button>
+                <button class="btn" id="undo">Отменить ход</button>
+                <div class="action-pair">
+                    <button class="btn" id="flip">Перевернуть</button>
+                    <button class="btn" id="hint">Подсказка</button>
+                </div>
+            </section>
+        </aside>
+    </main>
+
+    <div class="toast" id="toast">
+        <div class="toast-title">FmlOS Шахматы</div>
+        <div class="toast-message" id="toastMessage"></div>
+    </div>
+
+    <div class="start-overlay" id="startOverlay">
+        <div class="start-card">
+            <div class="start-logo">♞</div>
+            <div class="start-title">Новая партия</div>
+            <div class="start-text">Выберите сторону или доверьтесь монетке</div>
+            <div class="choice-row">
+                <button class="choice-btn" data-color="w">
+                    <span class="choice-piece">♔</span>
+                    <span>Белые</span>
+                </button>
+                <button class="choice-btn" data-color="b">
+                    <span class="choice-piece">♚</span>
+                    <span>Чёрные</span>
+                </button>
+            </div>
+            <div class="start-divider"><span>или</span></div>
+            <div class="coin-wrap">
+                <div class="coin" id="coin">
+                    <div class="coin-face coin-heads">О</div>
+                    <div class="coin-face coin-tails">Р</div>
+                </div>
+            </div>
+            <div class="coin-result" id="coinResult">Орёл — белые · Решка — чёрные</div>
+            <button class="btn primary start-flip" id="flipBtn">Бросить монетку</button>
+            <div class="start-after" id="startAfter" hidden>
+                <button class="btn" id="flipAgain">Ещё раз</button>
+                <button class="btn primary" id="startPlay">Играть</button>
+            </div>
+            <div class="start-hint">Шанс 50/50</div>
+        </div>
+    </div>
+
+    <div class="result-overlay" id="resultOverlay" hidden>
+        <div class="confetti" id="confetti"></div>
+        <div class="result-card" id="resultCard">
+            <div class="result-icon" id="resultIcon">♔</div>
+            <div class="result-title" id="resultTitle">Мат!</div>
+            <div class="result-text" id="resultText">Вы победили</div>
+            <div class="result-actions">
+                <button class="btn" id="viewBoard">Посмотреть доску</button>
+                <button class="btn primary" id="resultNewGame">Новая игра</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const FILES = ["a", "b", "c", "d", "e", "f", "g", "h"];
+    const GLYPH = { k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟" };
+    const VALUE = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 };
+    const START = [
+        ["r", "n", "b", "q", "k", "b", "n", "r"],
+        ["p", "p", "p", "p", "p", "p", "p", "p"],
+        ["", "", "", "", "", "", "", ""],
+        ["", "", "", "", "", "", "", ""],
+        ["", "", "", "", "", "", "", ""],
+        ["", "", "", "", "", "", "", ""],
+        ["P", "P", "P", "P", "P", "P", "P", "P"],
+        ["R", "N", "B", "Q", "K", "B", "N", "R"]
+    ];
+
+    const appWindow = document.getElementById("appWindow");
+    const boardEl = document.getElementById("board");
+    const boardWrap = document.querySelector(".board-wrap");
+    const moveListEl = document.getElementById("moveList");
+    const statusText = document.getElementById("statusText");
+    const turnDot = document.getElementById("turnDot");
+    const lastMoveText = document.getElementById("lastMoveText");
+    const whiteTimeEl = document.getElementById("whiteTime");
+    const blackTimeEl = document.getElementById("blackTime");
+    const whiteRow = document.getElementById("whiteRow");
+    const blackRow = document.getElementById("blackRow");
+    const capturedWhiteEl = document.getElementById("capturedWhite");
+    const capturedBlackEl = document.getElementById("capturedBlack");
+    const difficultySelect = document.getElementById("difficulty");
+    const timeSelect = document.getElementById("timeControl");
+    const whiteName = document.getElementById("whiteName");
+    const whiteSub = document.getElementById("whiteSub");
+    const blackName = document.getElementById("blackName");
+    const blackSub = document.getElementById("blackSub");
+    const startOverlay = document.getElementById("startOverlay");
+    const coinEl = document.getElementById("coin");
+    const coinResult = document.getElementById("coinResult");
+    const flipBtn = document.getElementById("flipBtn");
+    const startAfter = document.getElementById("startAfter");
+    const flipAgainBtn = document.getElementById("flipAgain");
+    const startPlayBtn = document.getElementById("startPlay");
+    const choiceBtns = Array.from(document.querySelectorAll(".choice-btn"));
+    const statusLine = document.querySelector(".status-line");
+    const resultOverlay = document.getElementById("resultOverlay");
+    const resultCard = document.getElementById("resultCard");
+    const resultIcon = document.getElementById("resultIcon");
+    const resultTitle = document.getElementById("resultTitle");
+    const resultText = document.getElementById("resultText");
+    const confettiEl = document.getElementById("confetti");
+    const resultNewGameBtn = document.getElementById("resultNewGame");
+    const viewBoardBtn = document.getElementById("viewBoard");
+
+    let board;
+    let turn;
+    let selected;
+    let legal;
+    let history;
+    let moveLog;
+    let captured;
+    let flipped;
+    let difficulty;
+    let baseTime;
+    let clocks;
+    let timerId;
+    let aiTimer;
+    let lastMove;
+    let hintSquares;
+    let gameOver;
+    let gameOverText;
+    let playerColor;
+    let pendingColor;
+    let flipping;
+    let coinTimer;
+    let coinRotation;
+    let inCheck;
+    let checkSquare;
+    let pendingResult;
+    let resultTimer;
+
+    function cloneBoard(source) {
+        return source.map(row => row.slice());
+    }
+
+    function isOwn(piece, color) {
+        return (piece === piece.toUpperCase()) === (color === "w");
+    }
+
+    function inBounds(r, c) {
+        return r >= 0 && r < 8 && c >= 0 && c < 8;
+    }
+
+    function pieceMoves(r, c, src) {
+        const boardRef = src || board;
+        const piece = boardRef[r][c];
+        if (!piece) return [];
+        const white = piece === piece.toUpperCase();
+        const type = piece.toLowerCase();
+        const moves = [];
+
+        const free = (rr, cc) => inBounds(rr, cc) && !boardRef[rr][cc];
+        const enemy = (rr, cc) =>
+            inBounds(rr, cc) && boardRef[rr][cc] && isOwn(boardRef[rr][cc], white ? "b" : "w");
+        const push = (rr, cc) => moves.push({ r: rr, c: cc });
+
+        if (type === "p") {
+            const dir = white ? -1 : 1;
+            const startRow = white ? 6 : 1;
+            if (free(r + dir, c)) {
+                push(r + dir, c);
+                if (r === startRow && free(r + 2 * dir, c)) push(r + 2 * dir, c);
+            }
+            for (const dc of [-1, 1]) {
+                if (enemy(r + dir, c + dc)) push(r + dir, c + dc);
+            }
+            return moves;
+        }
+
+        if (type === "n") {
+            for (const [dr, dc] of [
+                [-2, -1], [-2, 1], [-1, -2], [-1, 2],
+                [1, -2], [1, 2], [2, -1], [2, 1]
+            ]) {
+                const rr = r + dr;
+                const cc = c + dc;
+                if (free(rr, cc) || enemy(rr, cc)) push(rr, cc);
+            }
+            return moves;
+        }
+
+        if (type === "k") {
+            for (let dr = -1; dr <= 1; dr++) {
+                for (let dc = -1; dc <= 1; dc++) {
+                    if (!dr && !dc) continue;
+                    const rr = r + dr;
+                    const cc = c + dc;
+                    if (free(rr, cc) || enemy(rr, cc)) push(rr, cc);
+                }
+            }
+            return moves;
+        }
+
+        const dirs =
+            type === "b" ? [[-1, -1], [-1, 1], [1, -1], [1, 1]] :
+            type === "r" ? [[-1, 0], [1, 0], [0, -1], [0, 1]] :
+            [[-1, -1], [-1, 0], [-1, 1], [0, -1], [0, 1], [1, -1], [1, 0], [1, 1]];
+
+        for (const [dr, dc] of dirs) {
+            let rr = r + dr;
+            let cc = c + dc;
+            while (inBounds(rr, cc)) {
+                if (!boardRef[rr][cc]) {
+                    push(rr, cc);
+                } else {
+                    if (enemy(rr, cc)) push(rr, cc);
+                    break;
+                }
+                rr += dr;
+                cc += dc;
+            }
+        }
+        return moves;
+    }
+
+    function findKing(src, color) {
+        const target = color === "w" ? "K" : "k";
+        for (let r = 0; r < 8; r++) {
+            for (let c = 0; c < 8; c++) {
+                if (src[r][c] === target) return { r, c };
+            }
+        }
+        return null;
+    }
+
+    function clearPath(src, fr, fc, tr, tc) {
+        const stepR = Math.sign(tr - fr);
+        const stepC = Math.sign(tc - fc);
+        let r = fr + stepR;
+        let c = fc + stepC;
+        while (r !== tr || c !== tc) {
+            if (src[r][c]) return false;
+            r += stepR;
+            c += stepC;
+        }
+        return true;
+    }
+
+    function attacksSquare(src, fr, fc, tr, tc) {
+        const piece = src[fr][fc];
+        if (!piece) return false;
+        const white = piece === piece.toUpperCase();
+        const type = piece.toLowerCase();
+        const dr = tr - fr;
+        const dc = tc - fc;
+        const absR = Math.abs(dr);
+        const absC = Math.abs(dc);
+
+        if (type === "p") return dr === (white ? -1 : 1) && absC === 1;
+        if (type === "n") return (absR === 2 && absC === 1) || (absR === 1 && absC === 2);
+        if (type === "k") return Math.max(absR, absC) === 1;
+        if (type === "b") return absR === absC && absR > 0 && clearPath(src, fr, fc, tr, tc);
+        if (type === "r") {
+            return ((dr === 0 && dc !== 0) || (dc === 0 && dr !== 0)) &&
+                clearPath(src, fr, fc, tr, tc);
+        }
+        if (type === "q") {
+            const diagonal = absR === absC && absR > 0;
+            const straight = (dr === 0 && dc !== 0) || (dc === 0 && dr !== 0);
+            return (diagonal || straight) && clearPath(src, fr, fc, tr, tc);
+        }
+        return false;
+    }
+
+    function isSquareAttacked(src, r, c, byColor) {
+        for (let fr = 0; fr < 8; fr++) {
+            for (let fc = 0; fc < 8; fc++) {
+                const piece = src[fr][fc];
+                if (!piece || !isOwn(piece, byColor)) continue;
+                if (attacksSquare(src, fr, fc, r, c)) return true;
+            }
+        }
+        return false;
+    }
+
+    function isInCheck(src, color) {
+        const king = findKing(src, color);
+        if (!king) return false;
+        return isSquareAttacked(src, king.r, king.c, color === "w" ? "b" : "w");
+    }
+
+    function legalMovesFor(r, c, src) {
+        const boardRef = src || board;
+        const piece = boardRef[r][c];
+        if (!piece) return [];
+        const color = piece === piece.toUpperCase() ? "w" : "b";
+        return pieceMoves(r, c, boardRef).filter(move => {
+            const target = boardRef[move.r][move.c];
+            if (target && target.toLowerCase() === "k") return false;
+            const copy = boardRef.map(row => row.slice());
+            copy[move.r][move.c] = copy[r][c];
+            copy[r][c] = "";
+            return !isInCheck(copy, color);
+        });
+    }
+
+    function allMoves(color, src) {
+        const boardRef = src || board;
+        const result = [];
+        for (let r = 0; r < 8; r++) {
+            for (let c = 0; c < 8; c++) {
+                const piece = boardRef[r][c];
+                if (!piece || !isOwn(piece, color)) continue;
+                for (const move of legalMovesFor(r, c, boardRef)) {
+                    result.push({ from: { r, c }, to: move });
+                }
+            }
+        }
+        return result;
+    }
+
+    function notation(piece, from, to, isCapture) {
+        const type = piece.toUpperCase();
+        const dest = FILES[to.c] + (8 - to.r);
+        if (type === "P") return (isCapture ? FILES[from.c] + "x" : "") + dest;
+        return type + (isCapture ? "x" : "") + dest;
+    }
+
+    function render() {
+        boardEl.innerHTML = "";
+        const rows = flipped ? [7, 6, 5, 4, 3, 2, 1, 0] : [0, 1, 2, 3, 4, 5, 6, 7];
+        const cols = flipped ? [7, 6, 5, 4, 3, 2, 1, 0] : [0, 1, 2, 3, 4, 5, 6, 7];
+
+        for (const r of rows) {
+            for (const c of cols) {
+                const cell = document.createElement("div");
+                const light = (r + c) % 2 === 0;
+                cell.className = "cell " + (light ? "light" : "dark");
+
+                if (selected && selected.r === r && selected.c === c) {
+                    cell.classList.add("selected");
+                }
+                if (
+                    lastMove &&
+                    ((lastMove.from.r === r && lastMove.from.c === c) ||
+                        (lastMove.to.r === r && lastMove.to.c === c))
+                ) {
+                    cell.classList.add("last");
+                }
+                if (checkSquare && checkSquare.r === r && checkSquare.c === c) {
+                    cell.classList.add("check");
+                }
+                if (hintSquares.some(s => s.r === r && s.c === c)) {
+                    cell.classList.add("hint");
+                }
+                if (legal.some(m => m.r === r && m.c === c)) {
+                    cell.classList.add("legal");
+                    if (board[r][c]) cell.classList.add("capture");
+                }
+
+                const piece = board[r][c];
+                if (piece) {
+                    const span = document.createElement("span");
+                    span.className = "piece " + (piece === piece.toUpperCase() ? "white" : "black");
+                    span.textContent = GLYPH[piece.toLowerCase()];
+                    cell.appendChild(span);
+                }
+
+                if (r === (flipped ? 0 : 7)) {
+                    const file = document.createElement("span");
+                    file.className = "coord file";
+                    file.textContent = FILES[c];
+                    cell.appendChild(file);
+                }
+                if (c === (flipped ? 7 : 0)) {
+                    const rank = document.createElement("span");
+                    rank.className = "coord rank";
+                    rank.textContent = 8 - r;
+                    cell.appendChild(rank);
+                }
+
+                cell.addEventListener("click", () => onCellClick(r, c));
+                boardEl.appendChild(cell);
+            }
+        }
+
+        renderCaptured();
+        updateClockUI();
+    }
+
+    function renderCaptured() {
+        capturedWhiteEl.textContent = captured.w.map(p => GLYPH[p.toLowerCase()]).join("");
+        capturedBlackEl.textContent = captured.b.map(p => GLYPH[p.toLowerCase()]).join("");
+    }
+
+    function renderMoves() {
+        moveListEl.innerHTML = "";
+        if (!moveLog.length) {
+            const empty = document.createElement("div");
+            empty.className = "move-empty";
+            empty.textContent = "Ходов пока нет";
+            moveListEl.appendChild(empty);
+            return;
+        }
+        for (let i = 0; i < moveLog.length; i += 2) {
+            const row = document.createElement("div");
+            row.className = "move-row";
+
+            const num = document.createElement("span");
+            num.className = "move-num";
+            num.textContent = (i / 2 + 1) + ".";
+
+            const whiteMove = document.createElement("span");
+            whiteMove.textContent = moveLog[i] || "";
+
+            const blackMove = document.createElement("span");
+            blackMove.textContent = moveLog[i + 1] || "";
+
+            row.append(num, whiteMove, blackMove);
+            moveListEl.appendChild(row);
+        }
+        moveListEl.scrollTop = moveListEl.scrollHeight;
+    }
+
+    function formatTime(seconds) {
+        if (baseTime === 0) return "∞";
+        const m = Math.floor(seconds / 60);
+        const s = seconds % 60;
+        return m + ":" + String(s).padStart(2, "0");
+    }
+
+    function updateClockUI() {
+        whiteTimeEl.textContent = formatTime(clocks.w);
+        blackTimeEl.textContent = formatTime(clocks.b);
+        whiteRow.classList.toggle("active", !gameOver && turn === "w");
+        blackRow.classList.toggle("active", !gameOver && turn === "b");
+    }
+
+    function setStatus() {
+        turnDot.className = "turn-dot " + (turn === "w" ? "white" : "black");
+        statusText.textContent = gameOver
+            ? gameOverText
+            : inCheck
+                ? "Шах " + (turn === "w" ? "белым" : "чёрным") + "!"
+                : (turn === "w" ? "Ход белых" : "Ход чёрных");
+        statusLine.classList.toggle("check", inCheck && !gameOver);
+        lastMoveText.textContent = moveLog.length
+            ? "Последний ход: " + moveLog[moveLog.length - 1]
+            : "Начальная позиция";
+        updateClockUI();
+    }
+
+    function selectSquare(r, c) {
+        selected = { r, c };
+        legal = legalMovesFor(r, c);
+        hintSquares = [];
+        render();
+    }
+
+    function clearSelection() {
+        selected = null;
+        legal = [];
+        render();
+    }
+
+    function onCellClick(r, c) {
+        if (gameOver) return;
+        if (turn !== playerColor) return;
+
+        const piece = board[r][c];
+
+        if (selected) {
+            if (legal.some(m => m.r === r && m.c === c)) {
+                makeMove(selected, { r, c });
+                return;
+            }
+            if (piece && isOwn(piece, turn)) {
+                selectSquare(r, c);
+                return;
+            }
+            clearSelection();
+            return;
+        }
+
+        if (piece && isOwn(piece, turn)) selectSquare(r, c);
+    }
+
+    function makeMove(from, to) {
+        if (gameOver) return;
+        const piece = board[from.r][from.c];
+        if (!piece) return;
+
+        const mover = turn;
+        const target = board[to.r][to.c];
+        if (target && target.toLowerCase() === "k") return;
+
+        history.push({
+            board: cloneBoard(board),
+            turn,
+            captured: { w: captured.w.slice(), b: captured.b.slice() },
+            moveLog: moveLog.slice(),
+            lastMove: lastMove ? { from: { ...lastMove.from }, to: { ...lastMove.to } } : null,
+            clocks: { ...clocks }
+        });
+
+        if (target) captured[mover].push(target);
+
+        board[to.r][to.c] = piece;
+        board[from.r][from.c] = "";
+
+        if (piece.toLowerCase() === "p" && (to.r === 0 || to.r === 7)) {
+            board[to.r][to.c] = mover === "w" ? "Q" : "q";
+        }
+
+        moveLog.push(notation(piece, from, to, Boolean(target)));
+        lastMove = { from: { ...from }, to: { ...to } };
+        selected = null;
+        legal = [];
+        hintSquares = [];
+        turn = turn === "w" ? "b" : "w";
+
+        evaluatePosition();
+
+        render();
+        renderMoves();
+        setStatus();
+
+        if (!gameOver && turn === aiColor()) scheduleAI();
+    }
+
+    function aiMove() {
+        if (gameOver || turn !== aiColor()) return;
+
+        const moves = allMoves(aiColor());
+        if (!moves.length) return;
+
+        const score = move => {
+            const target = board[move.to.r][move.to.c];
+            return target ? VALUE[target.toLowerCase()] : 0;
+        };
+
+        let pick;
+        if (difficulty === "easy") {
+            pick = moves[Math.floor(Math.random() * moves.length)];
+        } else {
+            const sorted = moves.slice().sort((a, b) => score(b) - score(a));
+            if (difficulty === "hard") {
+                pick = sorted[0];
+            } else {
+                pick = sorted[Math.floor(Math.random() * Math.min(3, sorted.length))];
+            }
+        }
+
+        makeMove(pick.from, pick.to);
+    }
+
+    function undoMove() {
+        if (!history.length) return;
+        clearTimeout(aiTimer);
+
+        let steps = 1;
+        if (turn === playerColor && history.length >= 2) steps = 2;
+
+        for (let i = 0; i < steps && history.length; i++) {
+            const state = history.pop();
+            board = state.board;
+            turn = state.turn;
+            captured = state.captured;
+            moveLog = state.moveLog;
+            lastMove = state.lastMove;
+            clocks = state.clocks;
+        }
+
+        gameOver = false;
+        selected = null;
+        legal = [];
+        hintSquares = [];
+        inCheck = isInCheck(board, turn);
+        checkSquare = inCheck ? findKing(board, turn) : null;
+        pendingResult = null;
+        hideResult();
+        boardWrap.classList.remove("check-flash", "mate-flash");
+
+        render();
+        renderMoves();
+        setStatus();
+        startClock();
+        if (turn === aiColor()) scheduleAI();
+        toast("Ход отменён");
+    }
+
+    function startClock() {
+        stopClock();
+        if (baseTime === 0) {
+            updateClockUI();
+            return;
+        }
+        timerId = setInterval(() => {
+            if (gameOver) return;
+            clocks[turn] = Math.max(0, clocks[turn] - 1);
+            updateClockUI();
+            if (clocks[turn] === 0) {
+                gameOver = true;
+                gameOverText = turn === "w" ? "Время белых вышло" : "Время чёрных вышло";
+                stopClock();
+                setStatus();
+                const playerWon = turn !== playerColor;
+                showResult(
+                    playerWon ? "win" : "lose",
+                    "Время вышло",
+                    playerWon ? "У соперника закончилось время" : "Ваше время закончилось"
+                );
+            }
+        }, 1000);
+    }
+
+    function stopClock() {
+        if (timerId) {
+            clearInterval(timerId);
+            timerId = null;
+        }
+    }
+
+    function aiColor() {
+        return playerColor === "w" ? "b" : "w";
+    }
+
+    function scheduleAI(delay = 480) {
+        clearTimeout(aiTimer);
+        aiTimer = setTimeout(aiMove, delay);
+    }
+
+    function applyPlayerColor() {
+        const playerIsWhite = playerColor === "w";
+        whiteName.textContent = playerIsWhite ? "Вы" : "Компьютер";
+        whiteSub.textContent = "Белые";
+        blackName.textContent = playerIsWhite ? "Компьютер" : "Вы";
+        blackSub.textContent = "Чёрные";
+        whiteRow.style.order = playerIsWhite ? 2 : 0;
+        blackRow.style.order = playerIsWhite ? 0 : 2;
+        flipped = !playerIsWhite;
+    }
+
+    function resetBoard() {
+        clearTimeout(aiTimer);
+        stopClock();
+
+        board = cloneBoard(START);
+        turn = "w";
+        selected = null;
+        legal = [];
+        history = [];
+        moveLog = [];
+        captured = { w: [], b: [] };
+        lastMove = null;
+        hintSquares = [];
+        gameOver = false;
+        gameOverText = "";
+        inCheck = false;
+        checkSquare = null;
+        baseTime = Number(timeSelect.value);
+        clocks = { w: baseTime, b: baseTime };
+        boardWrap.classList.remove("check-flash", "mate-flash");
+        hideResult();
+
+        render();
+        renderMoves();
+        setStatus();
+    }
+
+    function startGame(color) {
+        playerColor = color;
+        applyPlayerColor();
+        resetBoard();
+        startOverlay.hidden = true;
+        startClock();
+        if (turn === aiColor()) scheduleAI(600);
+        toast(playerColor === "w" ? "Вы играете белыми" : "Вы играете чёрными");
+    }
+
+    function resetCoin() {
+        clearTimeout(coinTimer);
+        flipping = false;
+        pendingColor = null;
+        coinRotation = 0;
+        coinEl.style.transition = "none";
+        coinEl.style.transform = "rotateY(0deg)";
+        coinResult.textContent = "Орёл — белые · Решка — чёрные";
+        coinResult.classList.remove("ready");
+        flipBtn.hidden = false;
+        flipBtn.disabled = false;
+        startAfter.hidden = true;
+        choiceBtns.forEach(btn => { btn.disabled = false; });
+    }
+
+    function openStartOverlay() {
+        clearTimeout(aiTimer);
+        stopClock();
+        resetCoin();
+        startOverlay.hidden = false;
+    }
+
+    function flipCoin() {
+        if (flipping || startOverlay.hidden) return;
+        flipping = true;
+        pendingColor = null;
+        flipBtn.disabled = true;
+        startAfter.hidden = true;
+        choiceBtns.forEach(btn => { btn.disabled = true; });
+        coinResult.textContent = "Монетка крутится…";
+        coinResult.classList.remove("ready");
+
+        const heads = Math.random() < 0.5;
+        pendingColor = heads ? "w" : "b";
+
+        coinRotation += (5 + Math.floor(Math.random() * 3)) * 360;
+        const currentParity = ((coinRotation % 360) + 360) % 360;
+        const wantedParity = heads ? 0 : 180;
+        if (currentParity !== wantedParity) coinRotation += 180;
+
+        coinEl.style.transition = "transform 1.7s cubic-bezier(0.15, 0.65, 0.2, 1)";
+        coinEl.style.transform = "rotateY(" + coinRotation + "deg)";
+
+        coinTimer = setTimeout(() => {
+            flipping = false;
+            flipBtn.hidden = true;
+            startAfter.hidden = false;
+            coinResult.textContent = heads
+                ? "Орёл — вы играете белыми"
+                : "Решка — вы играете чёрными";
+            coinResult.classList.add("ready");
+        }, 1750);
+    }
+
+    function evaluatePosition() {
+        inCheck = isInCheck(board, turn);
+        checkSquare = inCheck ? findKing(board, turn) : null;
+
+        const moves = allMoves(turn);
+        if (moves.length) {
+            if (inCheck) {
+                const idx = moveLog.length - 1;
+                if (idx >= 0) moveLog[idx] = moveLog[idx].replace(/[+#]$/, "") + "+";
+                flashBoard("check");
+                toast("Шах " + (turn === "w" ? "белым" : "чёрным") + "!");
+            }
+            return;
+        }
+
+        gameOver = true;
+        stopClock();
+
+        if (inCheck) {
+            const winner = turn === "w" ? "b" : "w";
+            const playerWon = winner === playerColor;
+            const idx = moveLog.length - 1;
+            if (idx >= 0) moveLog[idx] = moveLog[idx].replace(/[+#]$/, "") + "#";
+            gameOverText = "Мат! " + (playerWon ? "Вы победили" : "Вы проиграли");
+            flashBoard("mate");
+            pendingResult = {
+                kind: playerWon ? "win" : "lose",
+                title: "Мат!",
+                text: playerWon ? "Вы победили" : "Вы проиграли"
+            };
+        } else {
+            gameOverText = "Пат — ничья";
+            pendingResult = { kind: "draw", title: "Пат", text: "Ничья — нечем ходить" };
+        }
+
+        resultTimer = setTimeout(() => {
+            if (!pendingResult) return;
+            showResult(pendingResult.kind, pendingResult.title, pendingResult.text);
+            pendingResult = null;
+        }, 850);
+    }
+
+    function flashBoard(kind) {
+        boardWrap.classList.remove("check-flash", "mate-flash");
+        void boardWrap.offsetWidth;
+        boardWrap.classList.add(kind === "mate" ? "mate-flash" : "check-flash");
+    }
+
+    function showResult(kind, title, text) {
+        clearTimeout(resultTimer);
+        resultOverlay.classList.remove("win", "lose", "draw");
+        resultOverlay.classList.add(kind);
+        resultIcon.textContent = kind === "win" ? "♔" : kind === "lose" ? "♚" : "½";
+        resultTitle.textContent = title;
+        resultText.textContent = text;
+        confettiEl.innerHTML = "";
+        if (kind === "win") spawnConfetti();
+        resultOverlay.hidden = false;
+        resultCard.classList.remove("pop");
+        void resultCard.offsetWidth;
+        resultCard.classList.add("pop");
+    }
+
+    function hideResult() {
+        clearTimeout(resultTimer);
+        pendingResult = null;
+        resultOverlay.hidden = true;
+        confettiEl.innerHTML = "";
+    }
+
+    function spawnConfetti() {
+        const colors = ["#e01b24", "#ff5f5f", "#ffc857", "#ffffff", "#f5c542", "#ff8fa3"];
+        for (let i = 0; i < 90; i++) {
+            const piece = document.createElement("span");
+            piece.className = "confetti-piece";
+            piece.style.left = Math.random() * 100 + "%";
+            piece.style.background = colors[Math.floor(Math.random() * colors.length)];
+            piece.style.width = 6 + Math.random() * 6 + "px";
+            piece.style.height = 8 + Math.random() * 8 + "px";
+            piece.style.animationDelay = Math.random() * 0.8 + "s";
+            piece.style.animationDuration = 1.8 + Math.random() * 1.6 + "s";
+            confettiEl.appendChild(piece);
+        }
+    }
+
+    function toast(message) {
+        const element = document.getElementById("toast");
+        document.getElementById("toastMessage").textContent = message;
+        element.classList.add("show");
+        clearTimeout(toast.timer);
+        toast.timer = setTimeout(() => element.classList.remove("show"), 2200);
+    }
+
+    difficultySelect.addEventListener("change", () => {
+        difficulty = difficultySelect.value;
+        toast("Сложность: " + difficultySelect.options[difficultySelect.selectedIndex].text);
+    });
+
+    timeSelect.addEventListener("change", () => {
+        toast("Новый лимит применится в новой партии");
+    });
+
+    document.getElementById("newGame").addEventListener("click", () => {
+        resetBoard();
+        openStartOverlay();
+    });
+
+    choiceBtns.forEach(btn => {
+        btn.addEventListener("click", () => {
+            if (flipping) return;
+            startGame(btn.dataset.color);
+        });
+    });
+
+    flipBtn.addEventListener("click", flipCoin);
+
+    flipAgainBtn.addEventListener("click", () => {
+        resetCoin();
+        flipCoin();
+    });
+
+    startPlayBtn.addEventListener("click", () => {
+        if (!pendingColor || flipping) return;
+        startGame(pendingColor);
+    });
+
+    resultNewGameBtn.addEventListener("click", () => {
+        resetBoard();
+        openStartOverlay();
+    });
+
+    viewBoardBtn.addEventListener("click", hideResult);
+
+    document.getElementById("undo").addEventListener("click", undoMove);
+
+    document.getElementById("flip").addEventListener("click", () => {
+        flipped = !flipped;
+        render();
+        toast("Доска перевёрнута");
+    });
+
+    document.getElementById("hint").addEventListener("click", () => {
+        if (gameOver) return;
+        const moves = allMoves(turn);
+        if (!moves.length) return;
+        const captures = moves.filter(m => board[m.to.r][m.to.c]);
+        const pick = captures.length
+            ? captures[0]
+            : moves[Math.floor(Math.random() * moves.length)];
+        hintSquares = [pick.from, pick.to];
+        render();
+        toast(
+            "Подсказка: " +
+            notation(
+                board[pick.from.r][pick.from.c],
+                pick.from,
+                pick.to,
+                Boolean(board[pick.to.r][pick.to.c])
+            )
+        );
+        setTimeout(() => {
+            hintSquares = [];
+            render();
+        }, 2200);
+    });
+
+    const systemTheme = window.matchMedia("(prefers-color-scheme: dark)");
+    const applySystemTheme = event => appWindow.classList.toggle("dark", event.matches);
+    applySystemTheme(systemTheme);
+    systemTheme.addEventListener("change", applySystemTheme);
+
+    difficulty = "medium";
+    playerColor = "w";
+    applyPlayerColor();
+    resetBoard();
+    openStartOverlay();
+</script>
+</body>
+</html>
