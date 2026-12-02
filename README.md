@@ -17,6 +17,54 @@
 
 Откройте `index.html` в любом современном браузере. Сервер не нужен.
 
+Отдельное окно приложения (GTK 4 + WebKitGTK 6.0):
+
+```bash
+python3 fmlos_chess.py
+```
+
+## Установка в систему
+
+```bash
+sudo bash install.sh
+```
+
+Скрипт устанавливает игру в `/usr/local/lib/fmlos-chess`, команду `fmlos-chess`,
+иконку и запись в меню приложений. Игра открывается в отдельном окне
+GTK 4 + WebKitGTK 6.0, а если WebKit не установлен — в браузере по умолчанию.
+
+Для системной установки в образ дистрибутива используйте префикс `/usr`:
+
+```bash
+sudo PREFIX=/usr bash install.sh
+```
+
+Зависимости для отдельного окна:
+
+- Debian/Ubuntu: `python3-gi gir1.2-gtk-4.0 gir1.2-adw-1 gir1.2-webkit-6.0`
+- Arch: `python-gobject gtk4 libadwaita webkitgtk-6.0`
+- Fedora: `python3-gobject gtk4 libadwaita webkitgtk6.0`
+
+Удаление:
+
+```bash
+sudo bash uninstall.sh
+# или
+sudo PREFIX=/usr bash uninstall.sh
+```
+
+## Автоустановка в дистрибутив
+
+Чтобы игра ставилась вместе с системой, вызовите установщик при сборке образа:
+
+```bash
+sudo PREFIX=/usr bash install.sh
+```
+
+- ArchISO: выполните команду в `customize_airootfs.sh` или оформите игру как пакет.
+- Ubuntu/Debian (Cubic, live-build): выполните команду внутри chroot перед сборкой ISO.
+- Если FmlOS собирается из пакетов — оберните `install.sh` в PKGBUILD или deb-пакет.
+
 ## Управление
 
 - Клик по фигуре — выбрать, клик по подсвеченной клетке — сделать ход
@@ -27,4 +75,5 @@
 
 ## Статус
 
-Это веб-прототип. Планируется порт на GTK4/libadwaita для FmlOS.
+Веб-прототип с GTK-обёрткой для установки в систему. Планируется нативный порт
+на GTK 4/libadwaita для FmlOS.

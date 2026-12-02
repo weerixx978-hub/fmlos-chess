@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>FmlOS Шахматы</title>
+<script>
+    if (new URLSearchParams(location.search).has("app")) {
+        document.documentElement.classList.add("app-mode");
+    }
+</script>
 <style>
     :root { color-scheme: light; }
 
@@ -912,6 +917,33 @@
         gap: 8px;
         margin-top: 6px;
     }
+
+    html.app-mode body {
+        display: block;
+        padding: 0;
+        background: #f3f3f3;
+    }
+
+    @media (prefers-color-scheme: dark) {
+        html.app-mode body { background: #1a1a1a; }
+    }
+
+    html.app-mode .desktop-shortcut { display: none; }
+
+    html.app-mode .window {
+        width: 100vw;
+        height: 100vh;
+        min-width: 0;
+        min-height: 0;
+        border-radius: 0;
+        box-shadow: none;
+        animation: none;
+    }
+
+    html.app-mode .titlebar { display: none; }
+
+    html.app-mode .start-overlay,
+    html.app-mode .result-overlay { inset: 0; }
 
     @media (max-width: 1000px) {
         .desktop-shortcut { display: none; }

@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=FmlOS Шахматы
+GenericName=Шахматы
+Comment=Шахматы против компьютера
+Exec=fmlos-chess
+Icon=org.fmlos.Chess
+Terminal=false
+Categories=Game;BoardGame;
+Keywords=FmlOS;Шахматы;Chess;Игра;Board;
+StartupNotify=true
+SingleMainWindow=true
